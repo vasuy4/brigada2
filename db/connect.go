@@ -3,8 +3,8 @@ package db
 import (
 	"database/sql"
 	"fmt"
+	"net"
 	"net/url"
-	"strconv"
 
 	"github.com/lib/pq"
 )
@@ -18,14 +18,10 @@ func (l *Stand) OpenOffice() (*sql.DB, error) {
 }
 
 func (l *Stand) open(n node) (*sql.DB, error) {
-	port := strconv.Itoa(n.dockerPort)
-	if l.native {
-		_, port = l.endpoint(n)
-	}
 	dsn := url.URL{
 		Scheme: "postgres",
 		User:   url.UserPassword("postgres", l.password.Admin),
-		Host:   "127.0.0.1:" + port,
+		Host:   net.JoinHostPort(n.name, postgresPort),
 		Path:   "/fitness",
 		RawQuery: url.Values{
 			"sslmode":          {"disable"},

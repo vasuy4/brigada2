@@ -5,13 +5,10 @@ import (
 	"database/sql"
 	"embed"
 	"errors"
-	"fmt"
 	"html/template"
 	"log"
 	"net"
 	"net/http"
-	"os"
-	"strconv"
 	"time"
 )
 
@@ -19,13 +16,7 @@ import (
 var webFiles embed.FS
 
 func Serve(ctx context.Context, db, officeDB *sql.DB) error {
-	port := os.Getenv("FITNESS_WEB_PORT")
-	if port == "" {
-		port = "8080"
-	}
-	if !validPort(port) {
-		return fmt.Errorf("FITNESS_WEB_PORT: укажите порт от 1 до 65535")
-	}
+	const port = "8080"
 
 	app := &application{
 		db:        db,
@@ -49,7 +40,7 @@ func Serve(ctx context.Context, db, officeDB *sql.DB) error {
 
 	address := net.JoinHostPort("127.0.0.1", port)
 	server := http.Server{
-		Addr: address,
+		Addr: ":" + port,
 		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if r.Host != address && r.Host != net.JoinHostPort("localhost", port) {
 				http.Error(w, "Допустим только локальный адрес приложения.", http.StatusBadRequest)
@@ -69,11 +60,11 @@ func Serve(ctx context.Context, db, officeDB *sql.DB) error {
 		WriteTimeout:      15 * time.Second,
 		IdleTimeout:       time.Minute,
 	}
-	listener, err := net.Listen("tcp", address)
+	listener, err := net.Listen("tcp", ":"+port)
 	if err != nil {
 		return err
 	}
-	log.Printf("Сеть фитнес-клубов — http://%s", address)
+	log.Printf("Сеть фитнес-клубов - http://%s", address)
 	go func() {
 		<-ctx.Done()
 		server.Close()
@@ -82,9 +73,4 @@ func Serve(ctx context.Context, db, officeDB *sql.DB) error {
 		return err
 	}
 	return nil
-}
-
-func validPort(port string) bool {
-	number, err := strconv.ParseUint(port, 10, 16)
-	return err == nil && number > 0 && strconv.FormatUint(number, 10) == port
 }

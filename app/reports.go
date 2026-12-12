@@ -266,7 +266,7 @@ func reportRows(ctx context.Context, db *sql.DB, report reportDefinition, args [
 func formatReportCell(value any, dataType string) string {
 	switch value := value.(type) {
 	case nil:
-		return "—"
+		return "-"
 	case time.Time:
 		if dataType == "DATE" {
 			return value.Format(time.DateOnly)

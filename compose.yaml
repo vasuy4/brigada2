@@ -5,40 +5,59 @@ x-postgres: &postgres
   command: [postgres, -c, wal_level=logical, -c, max_replication_slots=16, -c, max_wal_senders=16, -c, max_logical_replication_workers=12, -c, max_worker_processes=20]
   environment:
     POSTGRES_DB: fitness
-    POSTGRES_PASSWORD: ${FITNESS_ADMIN_PASSWORD:?Сначала выполните go run .}
+    POSTGRES_PASSWORD_FILE: /run/fitness/admin
     POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --encoding=UTF8
-    PGCLIENTENCODING: UTF8
   healthcheck:
-    test: [CMD-SHELL, "pg_isready -h 127.0.0.1 -U postgres -d fitness"]
+    test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres, -d, fitness]
     interval: 2s
     timeout: 3s
     retries: 30
+  depends_on:
+    credentials:
+      condition: service_completed_successfully
 
 services:
+  credentials:
+    image: postgres:18.7
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        umask 077
+        cd /run/fitness
+        chown postgres:postgres .
+        chmod 700 .
+        for key in admin exchange; do
+          if [ ! -s "$$key" ]; then
+            tmp=$$(mktemp .secret.XXXXXX)
+            openssl rand -hex 24 > "$$tmp"
+            chown postgres:postgres "$$tmp"
+            mv "$$tmp" "$$key"
+          fi
+        done
+    volumes: [credentials:/run/fitness]
   office:
     <<: *postgres
-    ports: ["127.0.0.1:55432:5432"]
-    volumes: ["office_data:/var/lib/postgresql"]
+    volumes: [office_data:/var/lib/postgresql, credentials:/run/fitness:ro]
   club1:
     <<: *postgres
-    ports: ["127.0.0.1:55433:5432"]
-    volumes: ["club1_data:/var/lib/postgresql"]
+    volumes: [club1_data:/var/lib/postgresql, credentials:/run/fitness:ro]
   club2:
     <<: *postgres
-    ports: ["127.0.0.1:55434:5432"]
-    volumes: ["club2_data:/var/lib/postgresql"]
-  daily-sync:
-    image: postgres:18.7
-    entrypoint: ["/bin/sh", "/lab/daily.sh"]
-    environment:
-      PGPASSWORD: ${FITNESS_ADMIN_PASSWORD:?Сначала выполните go run .}
-      PGDATABASE: fitness
-      PGUSER: postgres
-      PGCLIENTENCODING: UTF8
-    volumes: ["./db/sql:/lab:ro"]
-    restart: unless-stopped
+    volumes: [club2_data:/var/lib/postgresql, credentials:/run/fitness:ro]
+  app:
+    build: .
+    ports: ["127.0.0.1:8080:8080"]
+    volumes: [credentials:/run/fitness:ro]
+    depends_on:
+      office:
+        condition: service_healthy
+      club1:
+        condition: service_healthy
+      club2:
+        condition: service_healthy
 
 volumes:
+  credentials:
   office_data:
   club1_data:
   club2_data:

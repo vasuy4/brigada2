@@ -5,8 +5,6 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
-	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -17,33 +15,42 @@ import (
 )
 
 type credentials struct {
-	Admin    string `json:"admin"`
-	Exchange string `json:"exchange"`
+	Admin    string
+	Exchange string
 }
 
 type Stand struct {
 	ctx      context.Context
 	root     string
-	runtime  string
-	native   bool
 	password credentials
 	env      []string
 }
 
-func New(ctx context.Context, root string, native bool) (*Stand, error) {
-	runtime := filepath.Join(root, ".runtime")
-	if err := os.MkdirAll(runtime, 0700); err != nil {
+func New(ctx context.Context, root string) (*Stand, error) {
+	admin, err := readPassword("/run/fitness/admin")
+	if err != nil {
 		return nil, err
 	}
-	password, err := loadCredentials(runtime)
+	exchange, err := readPassword("/run/fitness/exchange")
 	if err != nil {
-		return nil, fmt.Errorf("учётные данные стенда: %w", err)
+		return nil, err
 	}
 	return &Stand{
-		ctx: ctx, root: root, runtime: runtime, native: native, password: password,
-		env: append(os.Environ(), "PGPASSWORD="+password.Admin, "FITNESS_ADMIN_PASSWORD="+password.Admin,
-			"PGCLIENTENCODING=UTF8", "PGCONNECT_TIMEOUT=5"),
+		ctx: ctx, root: root, password: credentials{Admin: admin, Exchange: exchange},
+		env: append(os.Environ(), "PGPASSWORD="+admin, "PGCLIENTENCODING=UTF8", "PGCONNECT_TIMEOUT=5"),
 	}, nil
+}
+
+func readPassword(path string) (string, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return "", fmt.Errorf("учётные данные стенда: %w", err)
+	}
+	password := strings.TrimSpace(string(data))
+	if password == "" {
+		return "", fmt.Errorf("пустой файл учётных данных %s", path)
+	}
+	return password, nil
 }
 
 func randomHex(size int) (string, error) {
@@ -52,49 +59,6 @@ func randomHex(size int) (string, error) {
 		return "", err
 	}
 	return hex.EncodeToString(b), nil
-}
-
-func loadCredentials(runtime string) (credentials, error) {
-	path := filepath.Join(runtime, "credentials.json")
-	data, err := os.ReadFile(path)
-	if errors.Is(err, os.ErrNotExist) {
-		if err := createCredentials(runtime, path); err != nil {
-			return credentials{}, err
-		}
-		data, err = os.ReadFile(path)
-	}
-	if err != nil {
-		return credentials{}, err
-	}
-	var result credentials
-	if json.Unmarshal(data, &result) != nil || result.Admin == "" || result.Exchange == "" {
-		return credentials{}, fmt.Errorf("в %s ожидаются пароли admin и exchange", path)
-	}
-	return result, nil
-}
-
-func createCredentials(runtime, path string) error {
-	admin, err := randomHex(24)
-	if err != nil {
-		return err
-	}
-	exchange, err := randomHex(24)
-	if err != nil {
-		return err
-	}
-	file, err := os.CreateTemp(runtime, ".credentials-*")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(file.Name())
-	writeErr := json.NewEncoder(file).Encode(credentials{Admin: admin, Exchange: exchange})
-	if err := errors.Join(writeErr, file.Close()); err != nil {
-		return err
-	}
-	if err := os.Link(file.Name(), path); err != nil && !errors.Is(err, os.ErrExist) {
-		return err
-	}
-	return nil
 }
 
 func (l *Stand) command(ctx context.Context, name string, args ...string) *exec.Cmd {
@@ -115,11 +79,7 @@ func (l *Stand) commandError(name string, err error, diagnostics string) error {
 }
 
 func (l *Stand) run(source, name string, args ...string) (string, error) {
-	timeout := 2 * time.Minute
-	if name == "docker" && len(args) > 1 && args[1] == "up" {
-		timeout = 10 * time.Minute
-	}
-	ctx, cancel := context.WithTimeout(l.ctx, timeout)
+	ctx, cancel := context.WithTimeout(l.ctx, 2*time.Minute)
 	defer cancel()
 	cmd := l.command(ctx, name, args...)
 	cmd.Stdin = strings.NewReader(source)
@@ -139,28 +99,10 @@ func (l *Stand) run(source, name string, args ...string) (string, error) {
 	return strings.TrimSpace(string(stdout)), nil
 }
 
-func (l *Stand) compose(args ...string) error {
-	output, err := l.run("", "docker", append([]string{"compose"}, args...)...)
-	if output != "" {
-		fmt.Println(output)
-	}
-	return err
-}
-
 type sqlParams map[string]string
 
-func (l *Stand) psql(n node, database, source string, scalar bool, params sqlParams) (string, error) {
-	var command string
-	var args []string
-	if l.native {
-		host, port := l.endpoint(n)
-		command = "psql"
-		args = []string{"-h", host, "-p", port}
-	} else {
-		command = "docker"
-		args = []string{"compose", "exec", "-T", "-e", "PGPASSWORD", n.name, "psql", "-h", "127.0.0.1"}
-	}
-	args = append(args, "-X", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", database, "-f", "-")
+func (l *Stand) psql(n node, source string, scalar bool, params sqlParams) (string, error) {
+	args := []string{"-h", n.name, "-p", postgresPort, "-X", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "fitness", "-f", "-"}
 	if scalar {
 		args = append(args, "-qAt")
 	}
@@ -172,7 +114,7 @@ func (l *Stand) psql(n node, database, source string, scalar bool, params sqlPar
 	for _, key := range keys {
 		args = append(args, "-v", key+"="+params[key])
 	}
-	output, err := l.run(source, command, args...)
+	output, err := l.run(source, "psql", args...)
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", n.name, err)
 	}
@@ -180,12 +122,12 @@ func (l *Stand) psql(n node, database, source string, scalar bool, params sqlPar
 }
 
 func (l *Stand) execSQL(n node, source string, params sqlParams) error {
-	_, err := l.psql(n, "fitness", source, false, params)
+	_, err := l.psql(n, source, false, params)
 	return err
 }
 
 func (l *Stand) scalar(n node, source string, params sqlParams) (string, error) {
-	return l.psql(n, "fitness", source, true, params)
+	return l.psql(n, source, true, params)
 }
 
 func (l *Stand) sqlFile(n node, name string, params sqlParams) (string, error) {
@@ -193,7 +135,7 @@ func (l *Stand) sqlFile(n node, name string, params sqlParams) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	output, err := l.psql(n, "fitness", string(source), false, params)
+	output, err := l.psql(n, string(source), false, params)
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", name, err)
 	}
