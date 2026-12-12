@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}} · Сеть фитнес-клубов</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  {{template "navigation"}}
+  <main class="shell">
+    <p class="context">Администратор клуба · Клуб 1</p>
+    {{if ne .View "list"}}<p class="breadcrumb"><a href="{{.ListURL}}">Клиенты</a></p>{{end}}
+    <h1>{{.Title}}</h1>
+
+    {{if eq .View "list"}}
+    <section class="panel" aria-label="Активные клиенты">
+      {{if .SavedID}}
+      <p class="notice ok" role="status">Контакты сохранены. <a href="#client-{{.SavedID}}">Клиент {{.SavedID}}</a></p>
+      {{end}}
+      <form class="actions search" action="/clients" method="get" role="search">
+        <label>Поиск по ФИО, ID или контактам
+          <input type="search" name="q" value="{{.Search}}">
+        </label>
+        <button type="submit">Найти</button>
+        {{if .Search}}<a class="button secondary" href="/clients">Сбросить</a>{{end}}
+      </form>
+
+      {{if .Message}}
+      <p class="notice error" role="alert">{{.Message}}</p>
+      <div class="actions"><a class="button secondary" href="/clients?q={{.Search}}">Повторить</a></div>
+      {{else if .Clients}}
+      <div class="table-wrap">
+        <table aria-label="Активные клиенты">
+          <thead>
+            <tr><th scope="col">ID</th><th scope="col">Клиент</th><th scope="col">Телефон</th><th scope="col">Email</th><th scope="col">Действие</th></tr>
+          </thead>
+          <tbody>
+            {{range .Clients}}
+            <tr id="client-{{.ID}}" {{if eq .ID $.SavedID}}class="saved"{{end}}>
+              <td>{{.ID}}</td>
+              <th scope="row">{{.FullName}}</th>
+              <td>{{.Phone}}</td>
+              <td>{{.Email}}</td>
+              <td><a href="/clients/{{.ID}}/edit{{if $.Search}}?q={{$.Search}}{{end}}" aria-label="Контакты клиента {{.FullName}}, ID {{.ID}}">Контакты</a></td>
+            </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+      {{else if .Search}}
+      <p class="notice">По вашему запросу клиенты не найдены.</p>
+      {{else}}
+      <p class="notice">Активных клиентов пока нет.</p>
+      {{end}}
+    </section>
+
+    {{else if eq .View "edit"}}
+    <section class="panel editor" aria-label="Контакты клиента">
+      <p>{{if .Client.FullName}}<strong>{{.Client.FullName}}</strong> · {{end}}Клиент {{.Client.ID}}</p>
+      {{if .Message}}<p class="notice error" role="alert">{{.Message}} Введённые значения остались в форме.</p>{{end}}
+      <form method="post" novalidate>
+        <div class="stack">
+          <label for="phone">Телефон
+            <input id="phone" name="phone" type="tel" value="{{.Client.Phone}}" required maxlength="30" autocomplete="tel"
+              {{if .PhoneError}}aria-invalid="true" aria-describedby="phone-error" autofocus{{end}}>
+            {{if .PhoneError}}<small class="field-error" id="phone-error">{{.PhoneError}}</small>{{end}}
+          </label>
+          <label for="email">Электронная почта
+            <input id="email" name="email" type="email" value="{{.Client.Email}}" required maxlength="150" autocomplete="email"
+              {{if .EmailError}}aria-invalid="true" aria-describedby="email-error" {{if not .PhoneError}}autofocus{{end}}{{end}}>
+            {{if .EmailError}}<small class="field-error" id="email-error">{{.EmailError}}</small>{{end}}
+          </label>
+        </div>
+        <div class="actions">
+          <button type="submit">{{if .Message}}Повторить сохранение{{else}}Сохранить{{end}}</button>
+          <a class="button secondary" href="{{.ListURL}}">Отмена</a>
+        </div>
+      </form>
+    </section>
+
+    {{else}}
+    <section class="panel editor">
+      <p class="notice error" role="alert">{{.Message}}</p>
+      <div class="actions">
+        {{if eq .View "unavailable"}}<a class="button" href="">Повторить</a>{{end}}
+        <a class="button secondary" href="{{.ListURL}}">К списку клиентов</a>
+      </div>
+    </section>
+    {{end}}
+  </main>
+</body>
+</html>

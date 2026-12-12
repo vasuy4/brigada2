@@ -1,0 +1,44 @@
+name: brigada2
+
+x-postgres: &postgres
+  image: postgres:18.7
+  command: [postgres, -c, wal_level=logical, -c, max_replication_slots=16, -c, max_wal_senders=16, -c, max_logical_replication_workers=12, -c, max_worker_processes=20]
+  environment:
+    POSTGRES_DB: fitness
+    POSTGRES_PASSWORD: ${FITNESS_ADMIN_PASSWORD:?Сначала выполните go run .}
+    POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256 --encoding=UTF8
+    PGCLIENTENCODING: UTF8
+  healthcheck:
+    test: [CMD-SHELL, "pg_isready -h 127.0.0.1 -U postgres -d fitness"]
+    interval: 2s
+    timeout: 3s
+    retries: 30
+
+services:
+  office:
+    <<: *postgres
+    ports: ["127.0.0.1:55432:5432"]
+    volumes: ["office_data:/var/lib/postgresql"]
+  club1:
+    <<: *postgres
+    ports: ["127.0.0.1:55433:5432"]
+    volumes: ["club1_data:/var/lib/postgresql"]
+  club2:
+    <<: *postgres
+    ports: ["127.0.0.1:55434:5432"]
+    volumes: ["club2_data:/var/lib/postgresql"]
+  daily-sync:
+    image: postgres:18.7
+    entrypoint: ["/bin/sh", "/lab/daily.sh"]
+    environment:
+      PGPASSWORD: ${FITNESS_ADMIN_PASSWORD:?Сначала выполните go run .}
+      PGDATABASE: fitness
+      PGUSER: postgres
+      PGCLIENTENCODING: UTF8
+    volumes: ["./db/sql:/lab:ro"]
+    restart: unless-stopped
+
+volumes:
+  office_data:
+  club1_data:
+  club2_data:

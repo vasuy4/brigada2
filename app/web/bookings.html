@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Запись на тренировку · Сеть фитнес-клубов</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  {{template "navigation"}}
+  <main class="shell">
+    <p class="context">Клиент · Клуб 1 · Europe/Moscow</p>
+    <h1>Запись на тренировку</h1>
+    <section class="panel booking-panel">
+      {{if .Message}}<p class="notice error" role="alert">{{.Message}}</p>{{end}}
+      {{if .Receipt}}
+      <p class="notice ok" role="status">
+        {{if eq .Receipt.Status "confirmed"}}Запись подтверждена.
+        {{else if eq .Receipt.Status "waiting"}}Вы в листе ожидания.
+        {{else}}Запись отменена.{{end}}
+        Номер записи {{.Receipt.ID}}.
+      </p>
+      <div class="actions">
+        <a class="button secondary" href="/bookings">К выбору тренировок</a>
+        <a href="/reports/2.2?training={{.Receipt.TrainingID}}">Участники в клубе</a>
+        <a href="/reports/4.1?training={{.Receipt.TrainingID}}">Участники по данным ЦО</a>
+      </div>
+      {{else if .Trainings}}
+      <form method="post" action="/bookings">
+        <div class="stack">
+          <label for="booking-client">ID учебного клиента
+            <input id="booking-client" name="client" type="number" min="1" max="2147483647" value="{{.ClientID}}" required>
+          </label>
+          <label for="booking-training">Тренировка
+            <select id="booking-training" name="training" required>
+              <option value="">Выберите тренировку</option>
+              {{range .Trainings}}
+              <option value="{{.ID}}" {{if eq .ID $.TrainingID}}selected{{end}}>{{.Name}} · {{.StartsAt}} · мест {{.Free}} · ID {{.ID}}</option>
+              {{end}}
+            </select>
+          </label>
+        </div>
+        <div class="actions"><button type="submit">Записаться</button></div>
+      </form>
+      {{else if not .Message}}
+      <p>В клубе 1 пока нет предстоящих тренировок.</p>
+      {{end}}
+    </section>
+  </main>
+</body>
+</html>

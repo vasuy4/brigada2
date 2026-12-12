@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Отчёты · Сеть фитнес-клубов</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  {{template "navigation"}}
+  <main class="shell">
+    <h1>Отчёты</h1>
+    <div class="report-groups">
+      {{range .}}
+      <section class="panel">
+        <h2>{{.Role}}</h2>
+        <ul class="report-links">
+          {{range .Reports}}
+          <li><a href="/reports/{{.ID}}">{{.Title}}</a></li>
+          {{end}}
+        </ul>
+      </section>
+      {{end}}
+    </div>
+  </main>
+</body>
+</html>

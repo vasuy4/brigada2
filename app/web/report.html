@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Report.Title}} · Сеть фитнес-клубов</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="report-page">
+  {{template "navigation"}}
+  <main class="shell">
+    <p class="breadcrumb"><a href="/reports">Все отчёты</a></p>
+    <p class="context">{{.Role}} · {{.Node}} · Europe/Moscow</p>
+    <h1>{{.Report.Title}}</h1>
+    <section class="panel">
+      <p class="source">{{.Report.Source}}</p>
+      <form class="actions report-filters" method="get">
+        {{range .Report.Filters}}
+        <label>{{.Label}}
+          <input type="{{.Type}}" name="{{.Name}}" value="{{.Value}}" required
+            {{if eq .Type "number"}}min="1" max="2147483647"{{end}}>
+        </label>
+        {{end}}
+        <button type="submit">Сформировать</button>
+      </form>
+      {{if .Message}}
+      <p class="notice error" role="alert">{{.Message}}</p>
+      {{else}}
+      <div class="table-wrap">
+        <table aria-label="{{.Report.Title}}">
+          <thead>
+            <tr>{{range .Report.Headers}}<th scope="col">{{.}}</th>{{end}}</tr>
+          </thead>
+          <tbody>
+            {{range .Rows}}
+            <tr>{{range .}}<td>{{.}}</td>{{end}}</tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+      {{if not .Rows}}<p class="notice">Нет данных для выбранного отчёта.</p>{{end}}
+      {{end}}
+    </section>
+  </main>
+</body>
+</html>
