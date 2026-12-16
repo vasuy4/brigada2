@@ -1,0 +1,970 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Сеть фитнес-клубов — макеты интерфейсов</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --canvas: #edf3f7;
+      --paper: #fff;
+      --ink: #162e3e;
+      --muted: #4a6374;
+      --line: #cfdee6;
+      --blue: #205970;
+      --accent: #136353;
+      --accent-pale: #dff3ea;
+      --error: #982f3f;
+      --error-pale: #fff0f2;
+      --waiting: #775415;
+      --waiting-pale: #fff5dd;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+    a { color: var(--blue); text-underline-offset: .22em; }
+    :is(a, button, select, input, summary):focus-visible { outline: 3px solid #227e98; outline-offset: 3px; }
+    header { background: #193748; color: white; }
+    .shell { width: min(1120px, calc(100% - 48px)); margin-inline: auto; }
+    .header-inner { min-height: 65px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand { color: white; text-decoration: none; font-weight: 720; }
+    .mockup-nav { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+    .mockup-nav a { color: #e4f1f5; }
+    main { margin-block: 36px 48px; }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: clamp(1.75rem, 3.8vw, 2.55rem); line-height: 1.15; letter-spacing: -.025em; }
+    h2 { font-size: 1.25rem; line-height: 1.25; }
+    h3 { font-size: 1rem; }
+    p + p { margin-top: .55rem; }
+    .context { color: var(--muted); font-weight: 650; margin-bottom: 12px; }
+    .helper { margin-top: .5rem; color: var(--muted); }
+    .nav, .actions, .fields { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 12px; }
+    .nav { align-items: center; padding-bottom: 20px; margin-bottom: 22px; border-bottom: 1px solid var(--line); }
+    .nav a { padding: .5rem .76rem; border-radius: 8px; text-decoration: none; }
+    .nav a[aria-current="page"] { color: var(--accent); background: var(--accent-pale); font-weight: 700; }
+    .nav a:hover { background: #dceaf0; }
+    .panel, .role-card { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 22px; }
+    .panel, .actions, .fields, .notice, details { margin-top: 18px; }
+    .role-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
+    .role-card { display: flex; flex-direction: column; align-items: start; gap: 14px; }
+    .role-card label, .role-card select { width: 100%; }
+    .role-card p { margin: 0; }
+    .role-card .button { margin-top: auto; }
+    .fields label, .stack label { display: grid; gap: .35rem; font-weight: 650; }
+    .stack { display: grid; gap: 16px; max-width: 430px; margin-top: 16px; }
+    .stack .helper { margin: 0; font-weight: 400; }
+    input, select, button, .button { font: inherit; }
+    input:not([type="checkbox"]), select {
+      max-width: 100%; min-width: 0; min-height: 42px; padding: .45rem .65rem;
+      color: var(--ink); background: white; border: 1px solid #8ca5b2; border-radius: 7px;
+    }
+    input[aria-invalid="true"] { border-color: var(--error); }
+    button, .button {
+      display: inline-flex; align-items: center; justify-content: center; min-height: 42px;
+      padding: .45rem .85rem; border-radius: 8px; border: 1px solid var(--accent);
+      background: var(--accent); color: white; text-decoration: none; font-weight: 660; cursor: pointer;
+    }
+    button:hover, .button:hover { filter: brightness(.92); }
+    .secondary { background: white; color: var(--accent); }
+    .danger { background: var(--error); border-color: var(--error); }
+    .table-wrap { overflow-x: auto; margin-top: 16px; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { padding: .65rem .7rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { background: #f0f6f9; color: var(--muted); font-size: .88rem; }
+    td:last-child a { overflow-wrap: normal; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .notice { padding: .75rem 1rem; border-radius: 8px; background: #e6f0f5; color: var(--ink); }
+    .ok { background: var(--accent-pale); color: var(--accent); }
+    .wait { background: var(--waiting-pale); color: var(--waiting); }
+    .error { background: var(--error-pale); color: var(--error); }
+    .field-error { color: var(--error); font-weight: 500; }
+    .status { display: inline-block; border-radius: 20px; padding: .1rem .58rem; font-size: .86rem; font-weight: 670; }
+    summary { color: var(--blue); cursor: pointer; font-weight: 650; }
+    small { font-size: .88rem; }
+    footer { border-top: 1px solid var(--line); padding-block: 18px 30px; color: var(--muted); font-size: .9rem; }
+    footer .actions { margin-top: 8px; }
+    @media (max-width: 650px) {
+      .shell { width: calc(100% - 28px); }
+      main { margin-block: 22px 32px; }
+      .role-grid { grid-template-columns: 1fr; }
+      .panel, .role-card { padding: 15px; }
+      th, td { padding: .55rem; }
+      .nav { gap: 5px; }
+      .fields label { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="shell header-inner">
+      <a class="brand" href="#start">Сеть фитнес-клубов · Учебный макет</a>
+      <nav class="mockup-nav" aria-label="Навигация макетов">
+        <a class="change-role" href="#start" hidden>Сменить роль</a>
+        <a href="/clients">Рабочий редактор контактов</a>
+      </nav>
+    </div>
+  </header>
+  <main class="shell">
+    <p id="role-context" class="context" hidden></p>
+    <nav class="nav" data-role-menu="client" aria-label="Клиент" hidden><a href="#client-home">Расписание</a> <a href="#client-bookings">Мои записи</a> <a href="#client-memberships">Мои абонементы</a> <a href="#client-visits">Посещения</a></nav>
+    <nav class="nav" data-role-menu="trainer" aria-label="Тренер" hidden><a href="#trainer-home">Расписание</a> <a href="#trainer-done">Проведённые</a></nav>
+    <nav class="nav" data-role-menu="club" aria-label="Администратор клуба" hidden><a href="#club-clients">Клиенты</a> <a href="#club-memberships">Абонементы</a> <a href="#club-schedule">Расписание</a> <a href="#club-visits">Посещения</a> <a href="#club-equipment">Оборудование</a></nav>
+    <nav class="nav" data-role-menu="office" aria-label="Администратор ЦО" hidden><a href="#office-summary">Сводка</a> <a href="#office-directories">Справочники</a> <a href="#office-doubles">Совпадения контактов</a> <a href="#office-sync">Обмен</a></nav>
+    <p id="demo-club-note" class="notice" hidden>Выбран клуб 2. Содержимое экранов показано на примере данных клуба 1.</p>
+    <p id="sample-feedback" class="notice" role="status" hidden>Это макет формы. Изменения в базу не отправлены.</p>
+    <noscript><p>Для перехода между экранами макета требуется JavaScript.</p></noscript>
+    <section class="screen" id="start" data-role="start" data-tab="" hidden>
+      <h1 tabindex="-1">Выберите роль</h1>
+      <p class="helper">Учебный режим. Выберите запись или клуб для просмотра интерфейса.</p>
+      <div class="role-grid">
+        <div class="role-card">
+          <h2>Клиент</h2><p class="helper">Расписание, записи, абонементы и посещения</p>
+          <label>Клиент<select id="customer-choice"><option value="premium">Кирилл Белов · 1000001</option><option value="basic">Мария Макарова · 1000002</option></select></label>
+          <a href="#client-home" class="button primary">Открыть</a>
+        </div>
+        <div class="role-card">
+          <h2>Тренер</h2><p class="helper">Своё расписание, участники и очередь</p>
+          <label>Тренер<select id="trainer-choice"><option value="2">Алёна Волкова · 2</option><option value="1">Артём Громов · 1</option></select></label>
+          <a href="#trainer-home" class="button primary">Открыть</a>
+        </div>
+        <div class="role-card">
+          <h2>Администратор клуба</h2><p class="helper">Клиенты, абонементы и работа филиала</p>
+          <label>Клуб<select id="club-choice"><option value="1">Клуб 1 · 1-я Учебная улица, 10</option><option value="2">Клуб 2 · 2-я Учебная улица, 20</option></select></label>
+          <a href="#club-clients" class="button primary">Открыть</a>
+        </div>
+        <div class="role-card">
+          <h2>Администратор ЦО</h2><p class="helper">Сводка по клубам, справочники и обмен</p>
+
+          <a href="#office-summary" class="button primary">Открыть</a>
+        </div>
+      </div>
+    </section>
+    <section class="screen" id="client-home" data-role="client" data-tab="client-home" hidden>
+      <h1 tabindex="-1">Расписание клуба 1</h1>
+      <div class="panel">
+        <div class="fields">
+        <label>Клуб<select data-route><option value="client-home">Клуб 1</option><option value="client-peer">Клуб 2</option></select></label>
+        <label>Начало недели<input type="date" value="2026-11-21" ></label>
+        </div><div class="table-wrap">
+          <table aria-label="Расписание клуба 1">
+            <thead><tr><th scope="col">Начало · МСК</th><th scope="col">Тренировка</th><th scope="col">Тренер</th><th scope="col">Свободно</th><th scope="col"></th></tr></thead>
+            <tbody>
+            <tr><td>21.11 · 15:30</td><td>Сайкл</td><td>Артём Громов</td><td>10</td><td><a href="#client-training">Открыть</a></td></tr>
+            <tr><td>23.11 · 16:00</td><td>Пилатес</td><td>Алёна Волкова</td><td>0</td><td><a href="#client-training-full">Открыть</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <section class="screen" id="client-peer" data-role="client" data-tab="client-home" hidden>
+      <h1 tabindex="-1">Расписание клуба 2</h1>
+      <div class="panel">
+        <div class="fields">
+        <label>Клуб<select data-route><option value="client-peer">Клуб 2</option><option value="client-home">Клуб 1</option></select></label>
+        <label>Начало недели<input type="date" value="2026-11-21" ></label>
+        </div><div class="table-wrap">
+          <table aria-label="Расписание клуба 2">
+            <thead><tr><th scope="col">Начало · МСК</th><th scope="col">Тренировка</th><th scope="col">Тренер</th><th scope="col">Свободно</th><th scope="col"></th></tr></thead>
+            <tbody>
+            <tr><td>21.11 · 11:30</td><td>Здоровая спина</td><td>Артём Громов</td><td>15</td><td><a href="#client-training-peer">Открыть</a></td></tr>
+            <tr><td>23.11 · 16:00</td><td>Пилатес</td><td>Алёна Волкова</td><td>0</td><td><a href="#client-training-full-peer">Открыть</a></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <section class="screen" id="client-training" data-role="client" data-tab="client-home" hidden>
+      <h1 tabindex="-1">Сайкл</h1>
+      <div class="panel">
+        <p>21 ноября · 15:30–16:20 МСК · Клуб 1 · 10 свободных мест</p><p class="helper">Будет проверен доступ по абонементу на дату занятия.</p><div class="actions"><a class="button" href="#client-confirmed" data-booking data-training="Сайкл" data-when="21 ноября" data-club="1">Подтвердить запись</a>
+        <a href="#client-home" class="button secondary">Назад к расписанию</a></div>
+      </div>
+    </section>
+    <section class="screen" id="client-training-full" data-role="client" data-tab="client-home" hidden>
+      <h1 tabindex="-1">Пилатес</h1>
+      <div class="panel">
+        <p>23 ноября · 16:00–16:45 МСК · Клуб 1 · свободных мест нет</p><p class="helper">Будет проверен доступ по абонементу на дату занятия.</p><div class="actions"><a class="button" href="#client-waiting" data-booking data-training="Пилатес" data-when="23 ноября" data-club="1">Встать в лист ожидания</a>
+        <a href="#client-home" class="button secondary">Назад к расписанию</a></div>
+      </div>
+    </section>
+    <section class="screen" id="client-training-peer" data-role="client" data-tab="client-home" hidden>
+      <h1 tabindex="-1">Здоровая спина</h1>
+      <div class="panel">
+        <p>21 ноября · 11:30–12:30 МСК · Клуб 2 · 15 свободных мест</p><p class="helper">Будет проверен доступ по абонементу на дату занятия.</p><div class="actions"><a class="button" href="#client-confirmed" data-booking data-training="Здоровая спина" data-when="21 ноября" data-club="2" data-requires-premium>Подтвердить запись</a>
+        <a href="#client-peer" class="button secondary">Назад к расписанию</a></div>
+      </div>
+    </section>
+    <section class="screen" id="client-training-full-peer" data-role="client" data-tab="client-home" hidden>
+      <h1 tabindex="-1">Пилатес</h1>
+      <div class="panel">
+        <p>23 ноября · 16:00–16:45 МСК · Клуб 2 · свободных мест нет</p><p class="helper">Будет проверен доступ по абонементу на дату занятия.</p><div class="actions"><a class="button" href="#client-waiting" data-booking data-training="Пилатес" data-when="23 ноября" data-club="2" data-requires-premium>Встать в лист ожидания</a>
+        <a href="#client-peer" class="button secondary">Назад к расписанию</a></div>
+      </div>
+    </section>
+    <section class="screen" id="client-confirmed" data-role="client" data-tab="client-bookings" hidden>
+      <h1 tabindex="-1">Запись подтверждена</h1>
+      <div class="panel">
+        <p data-booking-detail></p><p class="notice ok">Место закреплено за вами.</p><div class="actions"><a href="#client-bookings" class="button primary">К моим записям</a></div>
+      </div>
+    </section>
+    <section class="screen" id="client-waiting" data-role="client" data-tab="client-bookings" hidden>
+      <h1 tabindex="-1">Вы в листе ожидания</h1>
+      <div class="panel">
+        <p data-booking-detail></p><p class="notice wait">При освобождении места система продвинет первого ожидающего.</p><div class="actions"><a href="#client-bookings" class="button primary">К моим записям</a></div>
+      </div>
+    </section>
+    <section class="screen" id="client-denied" data-role="client" data-tab="client-home" hidden>
+      <h1 tabindex="-1">Абонемент не даёт доступа</h1>
+      <div class="panel">
+        <p data-booking-detail></p><p class="notice error">Ваш Basic действует в клубе 1. Для записи в клуб 2 нужен действующий абонемент с доступом в этот клуб.</p><div class="actions"><a href="#client-peer" class="button primary">К расписанию</a></div>
+      </div>
+    </section>
+    <section class="screen" id="client-cancelled" data-role="client" data-tab="client-bookings" hidden>
+      <h1 tabindex="-1">Запись отменена</h1>
+      <div class="panel">
+        <p data-booking-detail></p><p class="notice ok">Статус изменён на «Отменена».</p><div class="actions"><a href="#client-bookings" class="button primary">К моим записям</a></div>
+      </div>
+    </section>
+    <section class="screen" id="client-bookings" data-role="client" data-tab="client-bookings" hidden>
+      <h1 tabindex="-1">Мои записи</h1>
+      <div class="panel">
+        <p id="no-bookings">Записей пока нет.</p><div id="booking-table" hidden><div class="table-wrap">
+          <table aria-label="Мои записи">
+            <thead><tr><th scope="col">Тренировка</th><th scope="col">Начало · МСК</th><th scope="col">Клуб</th><th scope="col">Статус</th><th scope="col"></th></tr></thead>
+            <tbody>
+            <tr><td><span data-booking-value="training"></span></td><td><span data-booking-value="when"></span></td><td><span data-booking-value="club"></span></td><td><span data-booking-value="status"></span></td><td><a id="open-cancel" href="#client-cancel">Отменить запись</a></td></tr>
+            </tbody>
+          </table>
+        </div></div><div class="actions"><a href="#client-home" class="button secondary">К расписанию</a></div>
+      </div>
+    </section>
+    <section class="screen" id="client-cancel" data-role="client" data-tab="client-bookings" hidden>
+      <h1 tabindex="-1">Отменить запись</h1>
+      <div class="panel">
+        <p data-booking-detail></p><p class="helper">Отмену нужно подтвердить.</p><div class="actions"><a href="#client-cancelled" class="button danger" id="cancel-booking">Подтвердить отмену</a>
+        <a href="#client-bookings" class="button secondary">Вернуться к записям</a></div>
+      </div>
+    </section>
+    <section class="screen" id="client-memberships" data-role="client" data-tab="client-memberships" hidden>
+      <h1 tabindex="-1">Мои абонементы</h1>
+      <div class="panel">
+        <div data-customer="premium"><div class="table-wrap">
+          <table aria-label="Абонементы Premium">
+            <thead><tr><th scope="col">Тариф</th><th scope="col">Клуб покупки</th><th scope="col">Действует</th><th scope="col">Доступные клубы</th></tr></thead>
+            <tbody>
+            <tr><td>Premium 90 дней</td><td>Клуб 1</td><td>10.10.2026–07.01.2027</td><td>Все клубы сети</td></tr>
+            </tbody>
+          </table>
+        </div></div><div data-customer="basic" hidden><div class="table-wrap">
+          <table aria-label="Абонементы Basic">
+            <thead><tr><th scope="col">Тариф</th><th scope="col">Клуб покупки</th><th scope="col">Действует</th><th scope="col">Доступные клубы</th></tr></thead>
+            <tbody>
+            <tr><td>Basic 120 дней</td><td>Клуб 1</td><td>10.10.2026–06.02.2027</td><td>Клуб 1</td></tr>
+            </tbody>
+          </table>
+        </div></div><div class="actions"><a href="#client-home" class="button secondary">К расписанию</a></div>
+      </div>
+    </section>
+    <section class="screen" id="client-visits" data-role="client" data-tab="client-visits" hidden>
+      <h1 tabindex="-1">История посещений</h1>
+      <div class="panel">
+        <div data-customer="premium"><div class="fields">
+        <label>С<input type="date" value="2026-11-01" ></label>
+        <label>По<input type="date" value="2026-11-21" ></label>
+        </div><p class="notice ">Источник — центральный офис. Посещения появляются после суточного обмена.</p><div class="table-wrap">
+          <table aria-label="Посещения клиента">
+            <thead><tr><th scope="col">Клуб</th><th scope="col">Вход · МСК</th><th scope="col">Выход · МСК</th></tr></thead>
+            <tbody>
+            <tr><td>Клуб 2</td><td>20.11.2026 · 18:30</td><td>20.11.2026 · 20:00</td></tr>
+            <tr><td>Клуб 1</td><td>07.11.2026 · 13:36</td><td>07.11.2026 · 15:07</td></tr>
+            <tr><td>Клуб 1</td><td>02.11.2026 · 09:06</td><td>02.11.2026 · 09:52</td></tr>
+            </tbody>
+          </table>
+        </div></div><p data-customer="basic" hidden>История по сети доступна с абонементом Premium.</p>
+      </div>
+    </section>
+    <section class="screen" id="trainer-home" data-role="trainer" data-tab="trainer-home" hidden>
+      <h1 tabindex="-1">Моё расписание</h1>
+      <div class="panel">
+        <div class="fields">
+        <label>Клуб<select ><option value="1">Клуб 1</option></select></label>
+        <label>Начало недели<input type="date" value="2026-11-21" ></label>
+        </div><div data-trainer="2"><div class="table-wrap">
+          <table aria-label="Расписание Алёны Волковой">
+            <thead><tr><th scope="col">Начало · МСК</th><th scope="col">Тренировка</th><th scope="col">Окончание</th><th scope="col">Свободно</th><th scope="col"></th></tr></thead>
+            <tbody>
+            <tr><td>23.11 · 16:00</td><td>Пилатес</td><td>16:45</td><td>0</td><td><a href="#trainer-class">Открыть состав</a></td></tr>
+            </tbody>
+          </table>
+        </div></div><div data-trainer="1" hidden><div class="table-wrap">
+          <table aria-label="Расписание Артёма Громова">
+            <thead><tr><th scope="col">Начало · МСК</th><th scope="col">Тренировка</th><th scope="col">Окончание</th><th scope="col">Свободно</th><th scope="col"></th></tr></thead>
+            <tbody>
+            <tr><td>21.11 · 15:30</td><td>Сайкл</td><td>16:20</td><td>10</td><td><a href="#trainer-class">Открыть состав</a></td></tr>
+            </tbody>
+          </table>
+        </div></div>
+      </div>
+    </section>
+    <section class="screen" id="trainer-class" data-role="trainer" data-tab="trainer-home" hidden>
+      <h1 tabindex="-1">Участники тренировки</h1>
+      <div class="panel">
+        <div data-trainer="2"><h2>Пилатес</h2><p>23 ноября · 16:00–16:45 МСК · Клуб 1 · 2 из 2 мест занято</p><div class="table-wrap">
+          <table aria-label="Участники и очередь на пилатес">
+            <thead><tr><th scope="col">Клиент</th><th scope="col">Статус</th><th scope="col">Место в очереди</th></tr></thead>
+            <tbody>
+            <tr><td>Ева Фёдорова</td><td><span class="status ok">Подтверждена</span></td><td>—</td></tr>
+            <tr><td>Максим Никитин</td><td><span class="status ok">Подтверждена</span></td><td>—</td></tr>
+            <tr><td>Ирина Смирнова</td><td><span class="status wait">Лист ожидания</span></td><td>1</td></tr>
+            </tbody>
+          </table>
+        </div></div><div data-trainer="1" hidden><h2>Сайкл</h2><p>21 ноября · 15:30–16:20 МСК · Клуб 1 · 1 из 11 мест занято</p><div class="table-wrap">
+          <table aria-label="Участники сайкла">
+            <thead><tr><th scope="col">Клиент</th><th scope="col">Статус</th><th scope="col">Место в очереди</th></tr></thead>
+            <tbody>
+            <tr><td>Демонстрационный участник</td><td><span class="status ok">Подтверждена</span></td><td>—</td></tr>
+            </tbody>
+          </table>
+        </div></div><div class="actions"><a href="#trainer-home" class="button secondary">К расписанию</a></div>
+      </div>
+    </section>
+    <section class="screen" id="trainer-done" data-role="trainer" data-tab="trainer-done" hidden>
+      <h1 tabindex="-1">Проведённые тренировки</h1>
+      <div class="panel">
+        <div class="fields">
+        <label>С<input type="date" value="2026-11-01" ></label>
+        <label>По<input type="date" value="2026-11-20" ></label>
+        </div><div data-trainer="2"><div class="table-wrap">
+          <table aria-label="Проведённые тренировки Алёны Волковой">
+            <thead><tr><th scope="col">Дата и время · МСК</th><th scope="col">Тренировка</th><th scope="col">Клуб</th><th scope="col">Статус</th></tr></thead>
+            <tbody>
+            <tr><td>14.11.2026 · 14:20</td><td>Кардиобокс</td><td>Клуб 1</td><td>Проведена · пример</td></tr>
+            </tbody>
+          </table>
+        </div></div><div data-trainer="1" hidden><p>За выбранный период проведённых тренировок нет.</p><div class="actions"><a href="#trainer-done" class="button secondary">Сбросить фильтры</a></div></div>
+      </div>
+    </section>
+    <section class="screen" id="club-clients" data-role="club" data-tab="club-clients" hidden>
+      <h1 tabindex="-1">Клиенты</h1>
+      <div class="panel">
+        <p id="contact-saved" class="notice ok" role="status" hidden>Контакты сохранены.</p><div class="fields">
+        <label>Поиск по ФИО, ID или контактам<input type="search" value="" id="client-search"></label>
+        </div><div class="table-wrap">
+          <table aria-label="Активные клиенты">
+            <thead><tr><th scope="col">ID</th><th scope="col">Клиент</th><th scope="col">Телефон</th><th scope="col">Email</th><th scope="col"></th></tr></thead>
+            <tbody>
+            <tr><td>1000001</td><td>Кирилл Белов</td><td><span id="listed-phone">+70003100001</span></td><td><span id="listed-email">client1-1@fitness.test</span></td><td><a href="#club-contact">Контакты</a></td></tr>
+            <tr><td>1000002</td><td>Мария Макарова</td><td>+70009900002</td><td>shared.contact@fitness.test</td><td><a href="#club-contact-2">Контакты</a></td></tr>
+            </tbody>
+          </table>
+        </div><div id="client-search-empty" hidden><p>По запросу клиенты не найдены.</p><button class="secondary" type="button" id="clear-client-search">Сбросить поиск</button></div><div class="actions"><a href="#club-memberships" class="button secondary">Абонементы</a></div><details><summary>Зарегистрировать клиента</summary><div class="stack">
+        <label>ФИО<input type="text" value="" ></label>
+        <label>Телефон<input type="tel" value="" ></label>
+        <label>Электронная почта<input type="email" value="" ></label>
+        <label>Дата рождения<input type="date" value="" ></label>
+        <label>Пол<select ><option value="f">Женский</option><option value="m">Мужской</option></select></label>
+        </div><div class="actions"><button type="button" class="secondary" data-sample>Зарегистрировать</button></div></details>
+      </div>
+    </section>
+    <section class="screen" id="club-contact" data-role="club" data-tab="club-clients" hidden>
+      <h1 tabindex="-1">Редактирование контактов</h1>
+      <div class="panel">
+        <p><strong>Кирилл Белов</strong> · клиент 1000001</p>
+        <form data-contact="1000001" novalidate>
+          <div class="stack">
+            <label>Телефон
+              <input type="tel" name="phone" value="+70003100001" required maxlength="30" aria-describedby="phone-error">
+              <small id="phone-error" class="field-error" hidden>Введите телефон, до 30 символов.</small>
+            </label>
+            <label>Электронная почта
+              <input type="email" name="email" value="client1-1@fitness.test" required maxlength="150" aria-describedby="email-error">
+              <small id="email-error" class="field-error" hidden>Введите email в формате name@example.ru, до 150 символов.</small>
+            </label>
+          </div>
+          <div class="actions"><button type="submit">Сохранить</button><a href="#club-clients" class="button secondary">Отмена</a></div>
+        </form>
+        <div class="actions"><a href="#club-contact-error" data-failed-contact>Пример ошибки сохранения</a>
+        <a href="#club-contact-missing">Пример недоступной записи</a></div>
+      </div>
+    </section>
+    <section class="screen" id="club-contact-2" data-role="club" data-tab="club-clients" hidden>
+      <h1 tabindex="-1">Редактирование контактов</h1>
+      <div class="panel">
+        <p><strong>Мария Макарова</strong> · клиент 1000002</p>
+        <form data-contact="1000002" novalidate>
+          <div class="stack">
+            <label>Телефон
+              <input type="tel" name="phone" value="+70009900002" required maxlength="30" aria-describedby="phone-error-2">
+              <small id="phone-error-2" class="field-error" hidden>Введите телефон, до 30 символов.</small>
+            </label>
+            <label>Электронная почта
+              <input type="email" name="email" value="shared.contact@fitness.test" required maxlength="150" aria-describedby="email-error-2">
+              <small id="email-error-2" class="field-error" hidden>Введите email в формате name@example.ru, до 150 символов.</small>
+            </label>
+          </div>
+          <div class="actions"><button type="submit">Сохранить</button><a href="#club-clients" class="button secondary">Отмена</a></div>
+        </form>
+        <div class="actions"><a href="#club-contact-error" data-failed-contact>Пример ошибки сохранения</a>
+        <a href="#club-contact-missing">Пример недоступной записи</a></div>
+      </div>
+    </section>
+    <section class="screen" id="club-contact-error" data-role="club" data-tab="club-clients" hidden>
+      <h1 tabindex="-1">Редактирование контактов</h1>
+      <div class="panel">
+        <p><strong id="failed-contact-name">Кирилл Белов · клиент 1000001</strong></p>
+        <p class="notice error">Не удалось сохранить контакты. Сервис базы данных недоступен. Введённые значения сохранены в форме.</p>
+        <div class="stack">
+          <label>Телефон<input type="tel" id="failed-contact-phone" value="+70003100001" readonly></label>
+          <label>Электронная почта<input type="email" id="failed-contact-email" value="kirill@example.test" readonly></label>
+        </div>
+        <div class="actions"><a href="#club-contact" class="button primary" id="retry-contact">Повторить</a>
+        <a href="#club-clients" class="button secondary">Отмена</a></div>
+      </div>
+    </section>
+    <section class="screen" id="club-contact-missing" data-role="club" data-tab="club-clients" hidden>
+      <h1 tabindex="-1">Карточка клиента недоступна</h1>
+      <div class="panel">
+        <p class="notice error">Клиент больше не доступен для редактирования. Обновите список активных клиентов.</p><div class="actions"><a href="#club-clients" class="button primary">К списку клиентов</a></div>
+      </div>
+    </section>
+    <section class="screen" id="club-memberships" data-role="club" data-tab="club-memberships" hidden>
+      <h1 tabindex="-1">Абонементы</h1>
+      <div class="panel">
+        <div class="fields">
+        <label>ID клиента<input type="search" value="1000004" ></label>
+        </div><div class="table-wrap">
+          <table aria-label="Абонементы клиента">
+            <thead><tr><th scope="col">Тариф</th><th scope="col">Клуб покупки</th><th scope="col">Срок до</th><th scope="col">Действие</th></tr></thead>
+            <tbody>
+            <tr><td>Basic 60 дней</td><td>Клуб 1</td><td>08.12.2026</td><td><a href="#club-membership-renew" data-membership-owner="1">Продлить</a><span data-membership-owner="2" hidden>Просмотр</span></td></tr>
+            <tr><td>Basic 90 дней</td><td>Клуб 2</td><td>12.01.2027</td><td><a href="#club-membership-renew" data-membership-owner="2" hidden>Продлить</a><span data-membership-owner="1">Просмотр</span></td></tr>
+            </tbody>
+          </table>
+        </div><details><summary>Оформить абонемент</summary><div class="stack">
+        <label>ID клиента<input type="text" value="1000004" ></label>
+        <label>Тип абонемента<select ><option value="basic">Basic 60 дней</option><option value="premium">Premium 90 дней</option></select></label>
+        <label>Дата начала<input type="date" value="2026-11-21" ></label>
+        </div><div class="actions"><button type="button" class="secondary" data-sample>Оформить</button></div></details>
+      </div>
+    </section>
+    <section class="screen" id="club-membership-renew" data-role="club" data-tab="club-memberships" hidden>
+      <h1 tabindex="-1">Продление абонемента</h1>
+      <div class="panel">
+        <p id="membership-renew-context">Basic 60 дней · клиент 1000004 · куплен в клубе 1</p><details open><summary>Параметры продления</summary><div class="stack">
+        <label>Действует до<input type="date" id="membership-end" value="2026-12-08" readonly></label>
+        <label>Новая дата окончания<input type="date" id="membership-renew-end" value="2027-02-06"></label>
+        </div><div class="actions"><button type="button" class="secondary" data-sample>Сохранить</button></div></details><div class="actions"><a href="#club-memberships" class="button secondary">К абонементам</a></div>
+      </div>
+    </section>
+    <section class="screen" id="club-schedule" data-role="club" data-tab="club-schedule" hidden>
+      <h1 tabindex="-1">Расписание клуба</h1>
+      <div class="panel">
+        <div class="fields">
+        <label>Начало недели<input type="date" value="2026-11-21" ></label>
+        <label>Статус<select ><option value="all">Все</option><option value="scheduled">Запланирована</option><option value="completed">Проведена</option><option value="cancelled">Отменена</option></select></label>
+        </div><div class="table-wrap">
+          <table aria-label="Расписание и загрузка тренировок">
+            <thead><tr><th scope="col">Начало · МСК</th><th scope="col">Тренировка</th><th scope="col">Тренер</th><th scope="col">Занято / всего</th><th scope="col"></th></tr></thead>
+            <tbody>
+            <tr><td>21.11 · 15:30</td><td>Сайкл</td><td>Артём Громов</td><td>1 / 11</td><td><a href="#club-training-edit" data-edit-training="cycle">Изменить</a></td></tr>
+            <tr><td>23.11 · 16:00</td><td>Пилатес</td><td>Алёна Волкова</td><td>2 / 2</td><td><a href="#club-training-edit" data-edit-training="pilates">Назначение</a></td></tr>
+            </tbody>
+          </table>
+        </div><div class="actions"><a href="#club-training-edit" class="button secondary" data-edit-training="new">Добавить тренировку</a></div>
+      </div>
+    </section>
+    <section class="screen" id="club-training-edit" data-role="club" data-tab="club-schedule" hidden>
+      <h1 tabindex="-1">Карточка тренировки</h1>
+      <div class="panel">
+        <div class="stack">
+          <label>Тип<select id="schedule-type"><option value="">Выберите тип</option><option value="cycle" selected>Сайкл</option><option value="pilates">Пилатес</option></select></label>
+          <label>Начало · МСК<input type="datetime-local" id="schedule-start" value="2026-11-21T15:30"></label>
+          <label>Тренер<select id="schedule-trainer"><option value="">Выберите тренера</option><option value="1" selected>Артём Громов</option><option value="2">Алёна Волкова</option></select></label>
+          <label>Максимум участников<input type="number" id="schedule-capacity" value="11" min="1"></label>
+          <label>Статус<select ><option value="scheduled">Запланирована</option><option value="completed">Проведена</option><option value="cancelled">Отменена</option></select></label>
+        </div><p class="notice ">Проверка занятости тренера по сети через ЦО предусмотрена проектом.</p><div class="actions"><button type="button" data-sample>Сохранить</button>
+        <a href="#club-schedule" class="button secondary">Отмена</a></div>
+      </div>
+    </section>
+    <section class="screen" id="club-visits" data-role="club" data-tab="club-visits" hidden>
+      <h1 tabindex="-1">Посещения клуба</h1>
+      <div class="panel">
+        <div class="fields">
+        <label>С<input type="date" value="2026-11-01" ></label>
+        <label>По<input type="date" value="2026-11-21" ></label>
+        <label>Статус<select ><option value="all">Все</option><option value="open">Незакрытые</option></select></label>
+        </div><p class="notice ">64 посещения, из них 4 открыты.</p><div class="table-wrap">
+          <table aria-label="Журнал посещений клуба">
+            <thead><tr><th scope="col">Абонемент</th><th scope="col">Вход · МСК</th><th scope="col">Выход · МСК</th></tr></thead>
+            <tbody>
+            <tr><td>1000001</td><td>02.11 · 09:06</td><td>02.11 · 09:52</td></tr>
+            <tr><td>1000014</td><td>15.11 · 10:24</td><td><span class="status wait">Визит открыт</span></td></tr>
+            </tbody>
+          </table>
+        </div><details><summary>Зарегистрировать вход</summary><div class="stack">
+        <label>ID абонемента<input type="text" value="1000001" ></label>
+        <label>Время входа · МСК<input type="datetime-local" value="2026-11-21T14:00" ></label>
+        </div><div class="actions"><button type="button" class="secondary" data-sample>Зафиксировать вход</button></div></details><details><summary>Закрыть визит 1000014</summary><div class="stack">
+        <label>Время выхода · МСК<input type="datetime-local" value="2026-11-15T11:24" ></label>
+        </div><div class="actions"><button type="button" class="secondary" data-sample>Зафиксировать выход</button></div></details>
+      </div>
+    </section>
+    <section class="screen" id="club-equipment" data-role="club" data-tab="club-equipment" hidden>
+      <h1 tabindex="-1">Оборудование</h1>
+      <div class="panel">
+        <div class="fields">
+        <label>Обслуживание<select ><option value="all">Всё оборудование</option><option value="service">Просрочено более 180 дней</option></select></label>
+        </div><div class="table-wrap">
+          <table aria-label="Оборудование клуба">
+            <thead><tr><th scope="col">Номер</th><th scope="col">Модель</th><th scope="col">Состояние</th><th scope="col">Обслуживание</th></tr></thead>
+            <tbody>
+            <tr><td>FC-1-0001</td><td>FitLine 1-S</td><td>В эксплуатации</td><td>06.04.2026</td></tr>
+            <tr><td>FC-1-0009</td><td>FitLine 9-S</td><td>Обслуживание</td><td>16.05.2026</td></tr>
+            </tbody>
+          </table>
+        </div><details><summary>Карточка оборудования</summary><div class="stack">
+        <label>Инвентарный номер<input type="text" value="FC-1-0001" ></label>
+        <label>Тип<select ><option value="treadmill">Беговая дорожка</option></select></label>
+        <label>Модель<select ><option value="1">FitLine 1-S</option><option value="31">FitLine 1-Pro</option></select></label>
+        <label>Состояние<select ><option value="op">В эксплуатации</option><option value="maintenance">Обслуживание</option><option value="out">Выведено из эксплуатации</option></select></label>
+        <label>Дата покупки<input type="date" value="2024-02-09" ></label>
+        <label>Последнее обслуживание<input type="date" value="2026-04-06" ></label>
+        <label>Описание<input type="text" value="Инвентарь тренировочной зоны" ></label>
+        </div><div class="actions"><button type="button" class="secondary" data-sample>Сохранить</button></div></details>
+        <details>
+          <summary>Добавить оборудование</summary>
+          <div class="stack">
+            <label>Инвентарный номер<input type="text"></label>
+            <label>Тип<select id="equipment-type"><option value="1">Беговая дорожка</option><option value="2">Велотренажёр</option></select></label>
+            <label>Модель<select id="equipment-model"><option value="1">FitLine 1-S</option><option value="31">FitLine 1-Pro</option></select></label>
+            <label>Состояние<select><option>В эксплуатации</option><option>Обслуживание</option><option>Выведено из эксплуатации</option></select></label>
+            <label>Дата покупки<input type="date"></label>
+            <label>Дата последнего обслуживания<input type="date"></label>
+            <label>Описание<input type="text"></label>
+          </div>
+          <div class="actions"><button type="button" class="secondary" data-sample>Добавить</button></div>
+        </details>
+      </div>
+    </section>
+    <section class="screen" id="office-summary" data-role="office" data-tab="office-summary" hidden>
+      <h1 tabindex="-1">Сводка по клубам</h1>
+      <div class="panel">
+        <h2>Посещения</h2><div class="table-wrap">
+          <table aria-label="Посещения по клубам">
+            <thead><tr><th scope="col">Клуб</th><th scope="col">Посещения</th><th scope="col">Открытые визиты</th></tr></thead>
+            <tbody>
+            <tr><td>Клуб 1</td><td>64</td><td>4</td></tr>
+            <tr><td>Клуб 2</td><td>64</td><td>4</td></tr>
+            </tbody>
+          </table>
+        </div><div class="actions"><a href="#office-sync" class="button secondary">Проверить суточный обмен</a></div>
+      </div><div class="panel">
+        <h2>Отменённые тренировки</h2><div class="table-wrap">
+          <table aria-label="Отменённые тренировки">
+            <thead><tr><th scope="col">Клуб</th><th scope="col">Тренировка</th><th scope="col">Начало · МСК</th><th scope="col">Число записей</th></tr></thead>
+            <tbody>
+            <tr><td>Клуб 1</td><td>Стретчинг</td><td>24.11 · 16:00</td><td>1</td></tr>
+            <tr><td>Клуб 2</td><td>Стретчинг</td><td>24.11 · 16:00</td><td>1</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+    <section class="screen" id="office-directories" data-role="office" data-tab="office-directories" hidden>
+      <h1 tabindex="-1">Клубы</h1>
+      <div class="panel">
+        <div class="fields">
+        <label>Справочник<select data-route><option value="office-directories">Клубы</option><option value="office-trainers">Тренеры</option><option value="office-certificates">Сертификаты тренеров</option><option value="office-membership-types">Типы абонементов</option><option value="office-training-types">Типы тренировок</option><option value="office-equipment-types">Типы оборудования</option><option value="office-models">Модели оборудования</option></select></label>
+        </div><div class="table-wrap">
+          <table aria-label="Клубы">
+            <thead><tr><th scope="col">ID</th><th scope="col">Адрес</th><th scope="col">Часы работы</th></tr></thead>
+            <tbody>
+            <tr><td>1</td><td>1-я Учебная улица, 10</td><td>07:00–23:00</td></tr>
+            </tbody>
+          </table>
+        </div><details><summary>Открыть карточку</summary><div class="stack">
+        <label>Адрес<input type="text" value="Москва, 1-я Учебная улица, 10" ></label>
+        <label>Вместимость<input type="number" value="125" min="1"></label>
+        <label>Открытие<input type="time" value="07:00" ></label>
+        <label>Закрытие<input type="time" value="23:00" ></label>
+        <label>Телефон<input type="tel" value="+70001100001" ></label>
+        <label>Электронная почта<input type="email" value="club1@fitness.test" ></label>
+        </div><div class="actions"><button type="button" class="secondary" data-sample>Сохранить</button></div></details>
+      </div>
+    </section>
+    <section class="screen" id="office-trainers" data-role="office" data-tab="office-directories" hidden>
+      <h1 tabindex="-1">Тренеры</h1>
+      <div class="panel">
+        <div class="fields">
+        <label>Справочник<select data-route><option value="office-trainers">Тренеры</option><option value="office-directories">Клубы</option><option value="office-certificates">Сертификаты тренеров</option><option value="office-membership-types">Типы абонементов</option><option value="office-training-types">Типы тренировок</option><option value="office-equipment-types">Типы оборудования</option><option value="office-models">Модели оборудования</option></select></label>
+        </div><div class="table-wrap">
+          <table aria-label="Тренеры">
+            <thead><tr><th scope="col">ID</th><th scope="col">ФИО</th><th scope="col">Формат работы</th></tr></thead>
+            <tbody>
+            <tr><td>1</td><td>Артём Громов</td><td>Полная занятость</td></tr>
+            </tbody>
+          </table>
+        </div><details><summary>Открыть карточку</summary><div class="stack">
+        <label>ФИО<input type="text" value="Громов Артём Игоревич" ></label>
+        <label>Формат работы<select ><option value="full">Полная занятость</option><option value="part">Частичная занятость</option></select></label>
+        <label>Дата рождения<input type="date" value="" ></label>
+        <label>Телефон<input type="tel" value="+70002200001" ></label>
+        <label>Email<input type="email" value="trainer1@fitness.test" ></label>
+        <label>Дата найма<input type="date" value="" ></label>
+        <label>Начало карьеры<input type="date" value="" ></label>
+        <label>Пол<select ><option value="m">Мужской</option><option value="f">Женский</option></select></label>
+        </div><div class="actions"><button type="button" class="secondary" data-sample>Сохранить</button></div></details>
+      </div>
+    </section>
+    <section class="screen" id="office-certificates" data-role="office" data-tab="office-directories" hidden>
+      <h1 tabindex="-1">Сертификаты тренеров</h1>
+      <div class="panel">
+        <div class="fields">
+        <label>Справочник<select data-route><option value="office-certificates">Сертификаты тренеров</option><option value="office-directories">Клубы</option><option value="office-trainers">Тренеры</option><option value="office-membership-types">Типы абонементов</option><option value="office-training-types">Типы тренировок</option><option value="office-equipment-types">Типы оборудования</option><option value="office-models">Модели оборудования</option></select></label>
+        </div><div class="table-wrap">
+          <table aria-label="Сертификаты тренеров">
+            <thead><tr><th scope="col">Документ</th><th scope="col">Тренер</th><th scope="col">Название</th></tr></thead>
+            <tbody>
+            <tr><td>FIT-CERT-0001</td><td>Артём Громов</td><td>Инструктор групповых программ</td></tr>
+            </tbody>
+          </table>
+        </div><details><summary>Открыть карточку</summary><div class="stack">
+        <label>Номер документа<input type="text" value="FIT-CERT-0001" ></label>
+        <label>Название<input type="text" value="Инструктор групповых программ" ></label>
+        <label>Тренер<select ><option value="1">Артём Громов</option></select></label>
+        <label>Дата выдачи<input type="date" value="2022-01-22" ></label>
+        </div><div class="actions"><button type="button" class="secondary" data-sample>Сохранить</button></div></details>
+      </div>
+    </section>
+    <section class="screen" id="office-membership-types" data-role="office" data-tab="office-directories" hidden>
+      <h1 tabindex="-1">Типы абонементов</h1>
+      <div class="panel">
+        <div class="fields">
+        <label>Справочник<select data-route><option value="office-membership-types">Типы абонементов</option><option value="office-directories">Клубы</option><option value="office-trainers">Тренеры</option><option value="office-certificates">Сертификаты тренеров</option><option value="office-training-types">Типы тренировок</option><option value="office-equipment-types">Типы оборудования</option><option value="office-models">Модели оборудования</option></select></label>
+        </div><div class="table-wrap">
+          <table aria-label="Типы абонементов">
+            <thead><tr><th scope="col">Название</th><th scope="col">Срок</th><th scope="col">Доступ</th></tr></thead>
+            <tbody>
+            <tr><td>Basic 60 дней</td><td>60 дней</td><td>Клуб покупки</td></tr>
+            </tbody>
+          </table>
+        </div><details><summary>Открыть карточку</summary><div class="stack">
+        <label>Название<input type="text" value="Basic 60 дней" ></label>
+        <label>Длительность, дней<input type="number" value="60" min="1"></label>
+        <label>Цена, ₽<input type="number" value="3070" min="0" step="0.01"></label>
+        <label><span><input type="checkbox"> Разрешить доступ в другие клубы</span></label>
+        <label>Описание<input type="text" value="Посещение клуба покупки" ></label>
+        </div><div class="actions"><button type="button" class="secondary" data-sample>Сохранить</button></div></details>
+      </div>
+    </section>
+    <section class="screen" id="office-training-types" data-role="office" data-tab="office-directories" hidden>
+      <h1 tabindex="-1">Типы тренировок</h1>
+      <div class="panel">
+        <div class="fields">
+        <label>Справочник<select data-route><option value="office-training-types">Типы тренировок</option><option value="office-directories">Клубы</option><option value="office-trainers">Тренеры</option><option value="office-certificates">Сертификаты тренеров</option><option value="office-membership-types">Типы абонементов</option><option value="office-equipment-types">Типы оборудования</option><option value="office-models">Модели оборудования</option></select></label>
+        </div><div class="table-wrap">
+          <table aria-label="Типы тренировок">
+            <thead><tr><th scope="col">Название</th><th scope="col">Длительность</th></tr></thead>
+            <tbody>
+            <tr><td>Пилатес</td><td>45 минут</td></tr>
+            </tbody>
+          </table>
+        </div><details><summary>Открыть карточку</summary><div class="stack">
+        <label>Название<input type="text" value="Пилатес" ></label>
+        <label>Длительность, минут<input type="number" value="45" min="1"></label>
+        <label>Описание<input type="text" value="Групповая тренировка по расписанию клуба" ></label>
+        </div><div class="actions"><button type="button" class="secondary" data-sample>Сохранить</button></div></details>
+      </div>
+    </section>
+    <section class="screen" id="office-equipment-types" data-role="office" data-tab="office-directories" hidden>
+      <h1 tabindex="-1">Типы оборудования</h1>
+      <div class="panel">
+        <div class="fields">
+        <label>Справочник<select data-route><option value="office-equipment-types">Типы оборудования</option><option value="office-directories">Клубы</option><option value="office-trainers">Тренеры</option><option value="office-certificates">Сертификаты тренеров</option><option value="office-membership-types">Типы абонементов</option><option value="office-training-types">Типы тренировок</option><option value="office-models">Модели оборудования</option></select></label>
+        </div><div class="table-wrap">
+          <table aria-label="Типы оборудования">
+            <thead><tr><th scope="col">ID</th><th scope="col">Название</th></tr></thead>
+            <tbody>
+            <tr><td>1</td><td>Беговая дорожка</td></tr>
+            </tbody>
+          </table>
+        </div><details><summary>Открыть карточку</summary><div class="stack">
+        <label>Название<input type="text" value="Беговая дорожка" ></label>
+        </div><div class="actions"><button type="button" class="secondary" data-sample>Сохранить</button></div></details>
+      </div>
+    </section>
+    <section class="screen" id="office-models" data-role="office" data-tab="office-directories" hidden>
+      <h1 tabindex="-1">Модели оборудования</h1>
+      <div class="panel">
+        <div class="fields">
+        <label>Справочник<select data-route><option value="office-models">Модели оборудования</option><option value="office-directories">Клубы</option><option value="office-trainers">Тренеры</option><option value="office-certificates">Сертификаты тренеров</option><option value="office-membership-types">Типы абонементов</option><option value="office-training-types">Типы тренировок</option><option value="office-equipment-types">Типы оборудования</option></select></label>
+        </div><div class="table-wrap">
+          <table aria-label="Модели оборудования">
+            <thead><tr><th scope="col">Модель</th><th scope="col">Тип</th></tr></thead>
+            <tbody>
+            <tr><td>FitLine 1-S</td><td>Беговая дорожка</td></tr>
+            </tbody>
+          </table>
+        </div><details><summary>Открыть карточку</summary><div class="stack">
+        <label>Название<input type="text" value="FitLine 1-S" ></label>
+        <label>Тип<select ><option value="1">Беговая дорожка</option><option value="2">Велотренажёр</option></select></label>
+        </div><div class="actions"><button type="button" class="secondary" data-sample>Сохранить</button></div></details>
+      </div>
+    </section>
+    <section class="screen" id="office-doubles" data-role="office" data-tab="office-doubles" hidden>
+      <h1 tabindex="-1">Совпадения контактов</h1>
+      <div class="panel">
+        <div class="table-wrap">
+          <table aria-label="Клиенты с совпадающим email">
+            <thead><tr><th scope="col">Email</th><th scope="col">Первая запись</th><th scope="col">Вторая запись</th></tr></thead>
+            <tbody>
+            <tr><td>shared.contact@fitness.test</td><td>1000002 · Мария Макарова</td><td>2000002 · Мария Макарова</td></tr>
+            </tbody>
+          </table>
+        </div><p class="notice ">Совпадение контактов требует проверки по двум записям.</p>
+      </div>
+    </section>
+    <section class="screen" id="office-sync" data-role="office" data-tab="office-sync" hidden>
+      <h1 tabindex="-1">Состояние обмена</h1>
+      <div class="panel">
+        <h2>Постоянные подписки</h2><div class="table-wrap">
+          <table aria-label="Постоянные подписки">
+            <thead><tr><th scope="col">Поток</th><th scope="col">Источник → получатель</th><th scope="col">Состояние</th></tr></thead>
+            <tbody>
+            <tr><td>Клиенты</td><td>Все узлы ↔ все узлы</td><td><span class="status ok">Подключены</span></td></tr>
+            <tr><td>Абонементы</td><td>Клуб покупки → другой клуб и ЦО</td><td><span class="status ok">Подключены</span></td></tr>
+            <tr><td>Тренировки и записи</td><td>Клубы → ЦО</td><td><span class="status ok">Подключены</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div><div class="panel">
+        <h2>Суточный обмен</h2><div class="table-wrap">
+          <table aria-label="Суточные потоки">
+            <thead><tr><th scope="col">Поток</th><th scope="col">Источник → получатель</th><th scope="col">Состояние</th></tr></thead>
+            <tbody>
+            <tr><td>Посещения и оборудование</td><td>Клубы → ЦО</td><td><span class="status wait">Между циклами</span></td></tr>
+            <tr><td>Справочники</td><td>ЦО → клубы</td><td>Снимки при обмене</td></tr>
+            </tbody>
+          </table>
+        </div><p class="notice ">В этом примере ЦО получил контрольные отметки обоих клубов. Для отметок доступен ID пакета.</p><div class="actions"><a href="#office-summary" class="button secondary">К сводке</a></div>
+      </div>
+    </section>
+    <section class="screen" id="empty" data-role="review" data-tab="" hidden>
+      <h1 tabindex="-1">Нет записей по указанным фильтрам</h1>
+      <div class="panel">
+        <p>Расписание · Клуб 1 · неделя с 21 ноября 2026 года</p><div class="actions"><a href="#client-home" class="button primary">Сбросить фильтры</a></div>
+      </div>
+    </section>
+    <section class="screen" id="read-error" data-role="review" data-tab="" hidden>
+      <h1 tabindex="-1">История посещений недоступна</h1>
+      <div class="panel">
+        <p class="notice error">Центральный офис временно недоступен. Попробуйте загрузить историю ещё раз.</p><div class="actions"><a href="#client-visits" class="button primary">Повторить</a></div>
+      </div>
+    </section>
+  </main>
+  <footer class="shell">
+    <p>Учебные макеты · данные для примеров · расчётная дата 21.11.2026</p>
+    <div class="actions">
+      <a href="#empty">Пример пустого результата</a>
+      <a href="#read-error">Пример ошибки чтения</a>
+    </div>
+  </footer>
+  <script>
+    const screens = [...document.querySelectorAll(".screen")];
+    const customer = document.querySelector("#customer-choice");
+    const trainer = document.querySelector("#trainer-choice");
+    const club = document.querySelector("#club-choice");
+    const context = document.querySelector("#role-context");
+    const menus = [...document.querySelectorAll("[data-role-menu]")];
+    const saved = document.querySelector("#contact-saved");
+    const initialContacts = [
+      ["1000001", { phone: "+70003100001", email: "client1-1@fitness.test" }],
+      ["1000002", { phone: "+70009900002", email: "shared.contact@fitness.test" }],
+    ];
+    const contacts = new Map(initialContacts);
+    let booking;
+    let showSaved = false;
+
+    function renderRoute(focusHeading = false) {
+      const requested = location.hash.slice(1);
+      const current = screens.find(screen => screen.id === requested) || screens[0];
+      const role = current.dataset.role;
+      const adminClub = club.value;
+      const roleContexts = {
+        client: "Клиент · " + customer.selectedOptions[0].textContent,
+        trainer: "Тренер · " + trainer.selectedOptions[0].textContent + " · Клуб 1",
+        club: "Администратор клуба · Клуб " + adminClub,
+        office: "Администратор ЦО · Центральный офис",
+      };
+
+      screens.forEach(screen => { screen.hidden = screen !== current; });
+      menus.forEach(menu => {
+        menu.hidden = menu.dataset.roleMenu !== role;
+        menu.querySelectorAll("a").forEach(anchor => {
+          if (anchor.hash === "#" + current.dataset.tab) anchor.setAttribute("aria-current", "page");
+          else anchor.removeAttribute("aria-current");
+        });
+      });
+      context.hidden = !roleContexts[role];
+      context.textContent = roleContexts[role] || "";
+      document.querySelector(".change-role").hidden = role === "start";
+      document.querySelector("#demo-club-note").hidden = role !== "club" || adminClub === "1";
+      document.querySelectorAll("[data-customer]").forEach(panel => { panel.hidden = panel.dataset.customer !== customer.value; });
+      document.querySelectorAll("[data-trainer]").forEach(panel => { panel.hidden = panel.dataset.trainer !== trainer.value; });
+      document.querySelectorAll("[data-membership-owner]").forEach(element => {
+        element.hidden = element.dataset.membershipOwner !== adminClub;
+      });
+      if (current.id === "club-membership-renew") {
+        const [tariff, end, renewedEnd] = adminClub === "1"
+          ? ["Basic 60 дней", "2026-12-08", "2027-02-06"]
+          : ["Basic 90 дней", "2027-01-12", "2027-04-12"];
+        document.querySelector("#membership-renew-context").textContent = tariff + " · клиент 1000004 · куплен в клубе " + adminClub;
+        document.querySelector("#membership-end").value = end;
+        document.querySelector("#membership-renew-end").value = renewedEnd;
+      }
+      saved.hidden = current.id !== "club-clients" || !showSaved;
+      showSaved = false;
+      renderBooking();
+      if (focusHeading) {
+        current.querySelector("h1").focus({ preventScroll: true });
+        window.scrollTo(0, 0);
+      }
+    }
+
+    function renderBooking() {
+      const visible = booking && booking.customer === customer.value;
+      document.querySelector("#no-bookings").hidden = Boolean(visible);
+      document.querySelector("#booking-table").hidden = !visible;
+      document.querySelector("#open-cancel").hidden = !visible || booking.status === "Отменена";
+      document.querySelectorAll("[data-booking-value]").forEach(cell => {
+        cell.textContent = visible ? booking[cell.dataset.bookingValue] : "";
+      });
+      document.querySelectorAll("[data-booking-detail]").forEach(detail => {
+        detail.textContent = visible ? [booking.training, booking.when, booking.club].join(" · ") : "";
+      });
+    }
+
+    function updateError(input, invalid) {
+      if (invalid) input.setAttribute("aria-invalid", "true");
+      else input.removeAttribute("aria-invalid");
+      document.getElementById(input.getAttribute("aria-describedby")).hidden = !invalid;
+    }
+
+    document.querySelectorAll("[data-route]").forEach(control => {
+      control.addEventListener("change", () => { location.hash = control.value; });
+    });
+
+    document.querySelectorAll("[data-booking]").forEach(link => {
+      link.addEventListener("click", event => {
+        if (customer.value === "basic" && link.hasAttribute("data-requires-premium")) {
+          event.preventDefault();
+          location.hash = "client-denied";
+          return;
+        }
+        booking = {
+          customer: customer.value,
+          training: link.dataset.training,
+          when: link.dataset.when,
+          club: "Клуб " + link.dataset.club,
+          status: link.hash === "#client-waiting" ? "Лист ожидания" : "Подтверждена",
+        };
+      });
+    });
+
+    document.querySelector("#cancel-booking").addEventListener("click", () => {
+      if (booking) booking.status = "Отменена";
+    });
+
+    document.querySelectorAll("[data-contact]").forEach(form => {
+      const id = form.dataset.contact;
+      const phone = form.elements.phone;
+      const email = form.elements.email;
+      form.addEventListener("submit", event => {
+        event.preventDefault();
+        const invalid = [phone, email].filter(input => {
+          const bad = !input.value.trim() || !input.validity.valid;
+          updateError(input, bad);
+          return bad;
+        });
+        if (invalid.length) {
+          invalid[0].focus();
+          return;
+        }
+        const values = { phone: phone.value.trim(), email: email.value.trim() };
+        contacts.set(id, values);
+        const row = [...document.querySelectorAll("#club-clients tbody tr")].find(candidate => candidate.cells[0].textContent === id);
+        row.cells[2].textContent = values.phone;
+        row.cells[3].textContent = values.email;
+        showSaved = true;
+        location.hash = "club-clients";
+      });
+      form.querySelector('a[href="#club-clients"]').addEventListener("click", () => {
+        const previous = contacts.get(id);
+        phone.value = previous.phone;
+        email.value = previous.email;
+        updateError(phone, false);
+        updateError(email, false);
+      });
+      form.closest(".screen").querySelector("[data-failed-contact]").addEventListener("click", () => {
+        document.querySelector("#failed-contact-name").textContent = form.previousElementSibling.textContent;
+        document.querySelector("#failed-contact-phone").value = phone.value;
+        document.querySelector("#failed-contact-email").value = email.value;
+        document.querySelector("#retry-contact").href = "#" + form.closest(".screen").id;
+      });
+    });
+
+    const search = document.querySelector("#client-search");
+    function searchClients() {
+      const query = search.value.trim().toLocaleLowerCase("ru");
+      let found = false;
+      document.querySelectorAll("#club-clients tbody tr").forEach(row => {
+        row.hidden = !row.textContent.toLocaleLowerCase("ru").includes(query);
+        found ||= !row.hidden;
+      });
+      document.querySelector("#client-search-empty").hidden = found;
+    }
+    search.addEventListener("input", searchClients);
+    document.querySelector("#clear-client-search").addEventListener("click", () => {
+      search.value = "";
+      searchClients();
+      search.focus();
+    });
+
+    const trainingExamples = {
+      cycle: ["cycle", "2026-11-21T15:30", "1", "11"],
+      pilates: ["pilates", "2026-11-23T16:00", "2", "2"],
+      new: ["", "", "", ""],
+    };
+    document.querySelectorAll("[data-edit-training]").forEach(link => {
+      link.addEventListener("click", () => {
+        const [type, start, trainerId, capacity] = trainingExamples[link.dataset.editTraining];
+        document.querySelector("#schedule-type").value = type;
+        document.querySelector("#schedule-start").value = start;
+        document.querySelector("#schedule-trainer").value = trainerId;
+        document.querySelector("#schedule-capacity").value = capacity;
+      });
+    });
+
+    document.querySelector("#equipment-type").addEventListener("change", event => {
+      const type = Number(event.target.value);
+      document.querySelector("#equipment-model").replaceChildren(
+        new Option("FitLine " + type + "-S", type),
+        new Option("FitLine " + type + "-Pro", type + 30),
+      );
+    });
+
+    document.querySelectorAll("[data-sample]").forEach(button => {
+      button.addEventListener("click", () => {
+        document.querySelector("#sample-feedback").hidden = false;
+      });
+    });
+
+    window.addEventListener("hashchange", () => {
+      document.querySelector("#sample-feedback").hidden = true;
+      renderRoute(true);
+    });
+    renderRoute();
+  </script>
+</body>
+</html>

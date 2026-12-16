@@ -34,6 +34,9 @@ func Serve(ctx context.Context, db, officeDB *sql.DB) error {
 	mux.HandleFunc("GET /reports/{id}", app.showReport)
 	mux.HandleFunc("GET /bookings", app.showBookingForm)
 	mux.HandleFunc("POST /bookings", app.createBooking)
+	mux.HandleFunc("GET /mockups", func(w http.ResponseWriter, r *http.Request) {
+		http.ServeFileFS(w, r, webFiles, "web/mockups/index.html")
+	})
 	mux.HandleFunc("GET /style.css", func(w http.ResponseWriter, r *http.Request) {
 		http.ServeFileFS(w, r, webFiles, "web/style.css")
 	})
