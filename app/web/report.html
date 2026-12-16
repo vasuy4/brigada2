@@ -18,7 +18,7 @@
         {{range .Report.Filters}}
         <label>{{.Label}}
           <input type="{{.Type}}" name="{{.Name}}" value="{{.Value}}" required
-            {{if eq .Type "number"}}min="1" max="2147483647"{{end}}>
+            {{if eq .Type "number"}}min="1" max="2147483647"{{else if eq .Type "date"}}min="0001-01-01" max="9999-12-31"{{end}}>
         </label>
         {{end}}
         <button type="submit">Сформировать</button>

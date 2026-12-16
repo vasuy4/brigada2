@@ -375,7 +375,7 @@
           <div class="stack">
             <label>Телефон
               <input type="tel" name="phone" value="+70003100001" required maxlength="30" aria-describedby="phone-error">
-              <small id="phone-error" class="field-error" hidden>Введите телефон, до 30 символов.</small>
+              <small id="phone-error" class="field-error" hidden>Введите номер из 7–15 цифр. Например, +7 (999) 123-45-67.</small>
             </label>
             <label>Электронная почта
               <input type="email" name="email" value="client1-1@fitness.test" required maxlength="150" aria-describedby="email-error">
@@ -396,7 +396,7 @@
           <div class="stack">
             <label>Телефон
               <input type="tel" name="phone" value="+70009900002" required maxlength="30" aria-describedby="phone-error-2">
-              <small id="phone-error-2" class="field-error" hidden>Введите телефон, до 30 символов.</small>
+              <small id="phone-error-2" class="field-error" hidden>Введите номер из 7–15 цифр. Например, +7 (999) 123-45-67.</small>
             </label>
             <label>Электронная почта
               <input type="email" name="email" value="shared.contact@fitness.test" required maxlength="150" aria-describedby="email-error-2">
@@ -876,22 +876,25 @@
       if (booking) booking.status = "Отменена";
     });
 
+    const phonePattern = /^\+?(?:[0-9]+[ -]?)?(?:\([0-9]+\)[ -]?)?[0-9]+(?:[ -][0-9]+)*$/;
     document.querySelectorAll("[data-contact]").forEach(form => {
       const id = form.dataset.contact;
       const phone = form.elements.phone;
       const email = form.elements.email;
       form.addEventListener("submit", event => {
         event.preventDefault();
-        const invalid = [phone, email].filter(input => {
-          const bad = !input.value.trim() || !input.validity.valid;
-          updateError(input, bad);
-          return bad;
-        });
-        if (invalid.length) {
-          invalid[0].focus();
+        const values = { phone: phone.value.trim(), email: email.value.trim() };
+        const digits = values.phone.replace(/[^0-9]/g, "").length;
+        const local = values.email.split("@")[0];
+        const badPhone = values.phone.length > 30 || !phonePattern.test(values.phone) || digits < 7 || digits > 15;
+        const badEmail = !email.validity.valid || local.length > 64 ||
+          local.startsWith(".") || local.endsWith(".") || local.includes("..");
+        updateError(phone, badPhone);
+        updateError(email, badEmail);
+        if (badPhone || badEmail) {
+          (badPhone ? phone : email).focus();
           return;
         }
-        const values = { phone: phone.value.trim(), email: email.value.trim() };
         contacts.set(id, values);
         const row = [...document.querySelectorAll("#club-clients tbody tr")].find(candidate => candidate.cells[0].textContent === id);
         row.cells[2].textContent = values.phone;

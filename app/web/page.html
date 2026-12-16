@@ -20,13 +20,16 @@
       {{end}}
       <form class="actions search" action="/clients" method="get" role="search">
         <label>Поиск по ФИО, ID или контактам
-          <input type="search" name="q" value="{{.Search}}">
+          <input type="search" name="q" value="{{.Search}}" maxlength="150"
+            {{if .SearchError}}aria-invalid="true" aria-describedby="search-error"{{end}}>
         </label>
         <button type="submit">Найти</button>
         {{if .Search}}<a class="button secondary" href="/clients">Сбросить</a>{{end}}
       </form>
 
-      {{if .Message}}
+      {{if .SearchError}}
+      <p class="notice error" id="search-error" role="alert">{{.SearchError}}</p>
+      {{else if .Message}}
       <p class="notice error" role="alert">{{.Message}}</p>
       <div class="actions"><a class="button secondary" href="/clients?q={{.Search}}">Повторить</a></div>
       {{else if .Clients}}

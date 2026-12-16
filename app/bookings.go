@@ -7,7 +7,9 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"net/url"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/lib/pq"
@@ -35,8 +37,23 @@ type bookingPage struct {
 }
 
 func (a *application) showBookingForm(w http.ResponseWriter, r *http.Request) {
-	query := r.URL.Query()
+	query, err := url.ParseQuery(r.URL.RawQuery)
 	view := bookingPage{ClientID: query.Get("client"), TrainingID: parseID(query.Get("training"))}
+	bookingID := parseID(query.Get("booking"))
+	switch {
+	case err != nil:
+		view.Message = "Не удалось прочитать параметры записи. Откройте форму записи заново."
+	case query.Has("client") && (len(query["client"]) != 1 || parseID(view.ClientID) == 0):
+		view.Message = "Укажите один корректный ID клиента."
+	case query.Has("training") && (len(query["training"]) != 1 || view.TrainingID == 0):
+		view.Message = "Укажите один корректный ID тренировки."
+	case query.Has("booking") && (len(query["booking"]) != 1 || bookingID == 0):
+		view.Message = "Укажите один корректный номер записи."
+	}
+	if view.Message != "" {
+		a.renderTemplate(w, http.StatusBadRequest, "bookings.html", view)
+		return
+	}
 	if !query.Has("booking") {
 		a.renderBooking(w, r, http.StatusOK, view)
 		return
@@ -44,8 +61,8 @@ func (a *application) showBookingForm(w http.ResponseWriter, r *http.Request) {
 
 	ctx, cancel := context.WithTimeout(r.Context(), queryTimeout)
 	defer cancel()
-	receipt := bookingReceipt{ID: parseID(query.Get("booking"))}
-	err := a.db.QueryRowContext(ctx, `
+	receipt := bookingReceipt{ID: bookingID}
+	err = a.db.QueryRowContext(ctx, `
 		SELECT b.id_training, b.status
 		FROM public.training_booking AS b
 		JOIN public.training AS t USING (id_training)
@@ -72,12 +89,17 @@ func (a *application) createBooking(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	view := bookingPage{
-		ClientID:   r.PostForm.Get("client"),
+		ClientID:   strings.ToValidUTF8(r.PostForm.Get("client"), "\uFFFD"),
 		TrainingID: parseID(r.PostForm.Get("training")),
 	}
 	clientID := parseID(view.ClientID)
-	if clientID == 0 || view.TrainingID == 0 {
-		view.Message = "Укажите ID клиента и выберите тренировку."
+	switch {
+	case len(r.PostForm["client"]) != 1 || clientID == 0:
+		view.Message = "Укажите один корректный ID клиента."
+	case len(r.PostForm["training"]) != 1 || view.TrainingID == 0:
+		view.Message = "Выберите одну тренировку из списка."
+	}
+	if view.Message != "" {
 		a.renderBooking(w, r, http.StatusBadRequest, view)
 		return
 	}
@@ -108,7 +130,7 @@ func (a *application) createBooking(w http.ResponseWriter, r *http.Request) {
 		status = http.StatusConflict
 		view.Message = "У клиента уже есть активная запись на эту тренировку."
 	case dbError != nil && dbError.Code == "23514":
-		view.Message = "Запись отклонена. Проверьте, действует ли абонемент клиента в клубе 1 на дату тренировки."
+		view.Message = "Запись отклонена. Проверьте ID клиента и убедитесь, что его абонемент действует в клубе 1 на дату тренировки."
 	default:
 		log.Printf("Запись клиента %d на тренировку %d: %v", clientID, view.TrainingID, err)
 		view.Message = "Не удалось сохранить запись. Проверьте подключение и откройте форму снова."

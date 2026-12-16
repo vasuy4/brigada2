@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"net/url"
+	"strings"
 	"time"
 )
 
@@ -188,16 +190,28 @@ func (a *application) showReport(w http.ResponseWriter, r *http.Request) {
 
 func (a *application) runReport(w http.ResponseWriter, r *http.Request, view reportPage) {
 	view.Report.Filters = append([]reportFilter(nil), view.Report.Filters...)
-	query := r.URL.Query()
+	query, err := url.ParseQuery(r.URL.RawQuery)
+	if err != nil {
+		view.Message = "Не удалось прочитать фильтры отчёта. Проверьте параметры запроса."
+		a.renderTemplate(w, http.StatusBadRequest, "report.html", view)
+		return
+	}
 	var args []any
 	for i := range view.Report.Filters {
 		field := &view.Report.Filters[i]
 		if query.Has(field.Name) {
-			field.Value = query.Get(field.Name)
+			field.Value = strings.ToValidUTF8(query.Get(field.Name), "\uFFFD")
+		}
+		if view.Message != "" {
+			continue
+		}
+		if len(query[field.Name]) > 1 {
+			view.Message = fmt.Sprintf("Укажите одно значение поля «%s».", field.Label)
+			continue
 		}
 		if field.Type == "date" {
 			date, err := time.Parse(time.DateOnly, field.Value)
-			if err == nil && date.Year() > 0 {
+			if err == nil && date.Year() > 0 && date.Format(time.DateOnly) == field.Value {
 				args = append(args, field.Value)
 				continue
 			}
@@ -205,9 +219,7 @@ func (a *application) runReport(w http.ResponseWriter, r *http.Request, view rep
 			args = append(args, value)
 			continue
 		}
-		if view.Message == "" {
-			view.Message = fmt.Sprintf("Проверьте значение поля «%s».", field.Label)
-		}
+		view.Message = fmt.Sprintf("Проверьте значение поля «%s».", field.Label)
 	}
 	if view.Message != "" {
 		a.renderTemplate(w, http.StatusBadRequest, "report.html", view)

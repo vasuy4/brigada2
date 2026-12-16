@@ -31,24 +31,34 @@ type client struct {
 }
 
 type page struct {
-	Title      string
-	View       string
-	Search     string
-	Clients    []client
-	SavedID    int32
-	Client     client
-	ListURL    string
-	Message    string
-	PhoneError string
-	EmailError string
+	Title       string
+	View        string
+	Search      string
+	SearchError string
+	Clients     []client
+	SavedID     int32
+	Client      client
+	ListURL     string
+	Message     string
+	PhoneError  string
+	EmailError  string
 }
 
 const queryTimeout = 5 * time.Second
 
+var phonePattern = regexp.MustCompile(`^\+?(?:[0-9]+[ -]?)?(?:\([0-9]+\)[ -]?)?[0-9]+(?:[ -][0-9]+)*$`)
 var emailPattern = regexp.MustCompile("^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$")
 
 func (a *application) listClients(w http.ResponseWriter, r *http.Request) {
-	p := page{Title: "Клиенты", View: "list", Search: strings.TrimSpace(r.URL.Query().Get("q"))}
+	query, err := url.ParseQuery(r.URL.RawQuery)
+	p := page{Title: "Клиенты", View: "list", Search: strings.TrimSpace(query.Get("q"))}
+	if err != nil || len(query["q"]) > 1 || !utf8.ValidString(p.Search) ||
+		utf8.RuneCountInString(p.Search) > 150 || strings.ContainsFunc(p.Search, unicode.IsControl) {
+		p.Search = ""
+		p.SearchError = "Введите один поисковый запрос длиной до 150 символов без управляющих символов."
+		a.render(w, http.StatusBadRequest, p)
+		return
+	}
 	ctx, cancel := context.WithTimeout(r.Context(), queryTimeout)
 	defer cancel()
 
@@ -60,7 +70,7 @@ func (a *application) listClients(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p.Clients = clients
-	savedID := parseID(r.URL.Query().Get("saved"))
+	savedID := parseID(query.Get("saved"))
 	for _, c := range clients {
 		if c.ID == savedID {
 			p.SavedID = savedID
@@ -119,15 +129,15 @@ func (a *application) saveClient(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Не удалось прочитать форму. Откройте карточку клиента и отправьте форму снова.", http.StatusBadRequest)
 		return
 	}
-	p.Client.Phone = r.PostForm.Get("phone")
-	p.Client.Email = r.PostForm.Get("email")
+	p.Client.Phone = strings.ToValidUTF8(r.PostForm.Get("phone"), "\uFFFD")
+	p.Client.Email = strings.ToValidUTF8(r.PostForm.Get("email"), "\uFFFD")
 	phone := strings.TrimSpace(p.Client.Phone)
 	email := strings.TrimSpace(p.Client.Email)
-	if phone == "" || !utf8.ValidString(phone) || utf8.RuneCountInString(phone) > 30 || strings.ContainsFunc(phone, unicode.IsControl) {
-		p.PhoneError = "Введите телефон длиной до 30 символов."
+	if len(r.PostForm["phone"]) != 1 || !validPhone(phone) {
+		p.PhoneError = "Введите один номер из 7–15 цифр, до 30 символов с разделителями. Например, +7 (999) 123-45-67."
 	}
-	if utf8.RuneCountInString(email) > 150 || !emailPattern.MatchString(email) {
-		p.EmailError = "Введите адрес в формате name@example.ru длиной до 150 символов."
+	if len(r.PostForm["email"]) != 1 || !validEmail(email) {
+		p.EmailError = "Введите один адрес в формате name@example.ru. Допустимо до 150 символов, из них до 64 перед @. Точки перед @ должны разделять части имени."
 	}
 
 	ctx, cancel := context.WithTimeout(r.Context(), queryTimeout)
@@ -199,9 +209,28 @@ func editPage(r *http.Request) page {
 	}
 }
 
+func validPhone(phone string) bool {
+	if len(phone) > 30 || !phonePattern.MatchString(phone) {
+		return false
+	}
+	digits := 0
+	for _, ch := range phone {
+		if ch >= '0' && ch <= '9' {
+			digits++
+		}
+	}
+	return digits >= 7 && digits <= 15
+}
+
+func validEmail(email string) bool {
+	local, _, _ := strings.Cut(email, "@")
+	return len(email) <= 150 && len(local) <= 64 && emailPattern.MatchString(email) &&
+		!strings.HasPrefix(local, ".") && !strings.HasSuffix(local, ".") && !strings.Contains(local, "..")
+}
+
 func parseID(value string) int32 {
-	id, err := strconv.ParseInt(value, 10, 32)
-	if err != nil || id < 1 {
+	id, err := strconv.ParseUint(value, 10, 31)
+	if err != nil {
 		return 0
 	}
 	return int32(id)
